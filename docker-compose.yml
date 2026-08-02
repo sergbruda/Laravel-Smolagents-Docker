@@ -1,0 +1,55 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: newproject_app
+    restart: unless-stopped
+    volumes:
+      - ./storage:/var/www/storage
+      - ./bootstrap/cache:/var/www/bootstrap/cache
+    networks:
+      - webstack_app-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: newproject_nginx
+    restart: unless-stopped
+    expose:
+      - "80"
+    volumes:
+      - ./docker/nginx:/etc/nginx/conf.d:ro
+      - ./public:/var/www/public:ro
+    depends_on:
+      - app
+    networks:
+      - webstack_app-network
+
+  queue:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: newproject_queue
+    restart: unless-stopped
+    command: php artisan queue:work --max-jobs=100 --max-time=3600
+    networks:
+      - webstack_app-network
+
+  agent:
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    container_name: newproject_agent
+    restart: unless-stopped
+    environment:
+      - OLLAMA_HOST=http://web_ollama:11434
+      - OLLAMA_MODEL=phi3:mini
+
+    expose:
+      - "8000"
+    networks:
+      - webstack_app-network
+
+networks:
+  webstack_app-network:
+    external: true
