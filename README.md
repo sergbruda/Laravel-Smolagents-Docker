@@ -62,3 +62,4 @@ docker compose exec web_php php artisan migrate
 
 
 
+# Laravel-Smolagents-Docker
